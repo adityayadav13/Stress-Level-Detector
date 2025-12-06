@@ -1,0 +1,7 @@
+streamlit
+transformers
+torch
+numpy
+librosa
+soundfile
+scikit-learn
