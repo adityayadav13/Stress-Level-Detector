@@ -5,9 +5,7 @@ import librosa
 import soundfile as sf
 import io
 
-# =========================
-# TEXT MODEL LOADING
-# =========================
+
 @st.cache_resource
 def load_emotion_model():
     return pipeline(
@@ -73,16 +71,14 @@ def analyze_text_stress(text: str):
     return stress_score, stress_level, top_emotions
 
 
-# =========================
-# AUDIO STRESS ANALYSIS
-# =========================
+
 
 def extract_audio_features(y, sr):
-    # Short-time energy (RMS)
+   
     rms = np.mean(librosa.feature.rms(y=y))
-    # Zero crossing rate
+  
     zcr = np.mean(librosa.feature.zero_crossing_rate(y))
-    # Spectral centroid (brightness)
+    
     centroid = np.mean(librosa.feature.spectral_centroid(y=y, sr=sr))
 
     return rms, zcr, centroid
@@ -93,24 +89,23 @@ def normalize_feature(value, min_val, max_val):
 
 
 def analyze_audio_stress(file_bytes: bytes):
-    # Load audio from bytes
+
     data, samplerate = sf.read(io.BytesIO(file_bytes))
-    # If stereo, convert to mono
+ 
     if len(data.shape) > 1:
         data = np.mean(data, axis=1)
 
-    # Resample to 16k
     y = librosa.resample(data.astype(np.float32), orig_sr=samplerate, target_sr=16000)
     sr = 16000
 
     rms, zcr, centroid = extract_audio_features(y, sr)
 
-    # Heuristic normalization ranges (approximate)
+
     rms_norm = normalize_feature(rms, 0.01, 0.2)
     zcr_norm = normalize_feature(zcr, 0.02, 0.2)
     centroid_norm = normalize_feature(centroid, 1000, 6000)
 
-    # Weighted combination to form stress score
+
     stress_score = (0.5 * rms_norm + 0.3 * zcr_norm + 0.2 * centroid_norm) * 100.0
     stress_score = float(np.clip(round(stress_score, 2), 0, 100))
     stress_level = classify_stress_level(stress_score)
@@ -125,10 +120,6 @@ def analyze_audio_stress(file_bytes: bytes):
     }
 
 
-# =========================
-# STREAMLIT UI
-# =========================
-
 st.set_page_config(
     page_title="Stress Level Detector",
     page_icon="🧠",
@@ -140,7 +131,7 @@ st.write("Detect stress level from *text* and *voice* using AI & signal processi
 
 tab_text, tab_audio = st.tabs(["📝 Text-based Stress", "🎙 Voice-based Stress"])
 
-# -------- TEXT TAB --------
+
 with tab_text:
     st.subheader("📝 Text-based Stress Detection")
     text_input = st.text_area(
@@ -169,7 +160,7 @@ with tab_text:
             for emo in top_emotions:
                 st.write(f"- *{emo['label']}*: {round(emo['score'] * 100, 2)}%")
 
-# -------- AUDIO TAB --------
+
 with tab_audio:
     st.subheader("🎙 Voice-based Stress Detection")
     st.write("Upload a short voice recording (e.g., 5–30 seconds) describing how you feel.")
@@ -207,3 +198,4 @@ with tab_audio:
 
 st.markdown("---")
 st.caption("Built with Streamlit, HuggingFace Transformers, and Librosa 🎧")
+
